@@ -60,9 +60,13 @@ internal class Consumer : BackgroundService
             {
                 try
                 {
-                    using var activity = MyActivitySource.StartActivity("order-consumed",  ActivityKind.Internal);
                     var consumeResult = _consumer.Consume(stoppingToken);
-                    ProcessMessage(consumeResult.Message);
+                    var parentContext = ExtractParentContext(consumeResult.Message.Headers);
+                    using var activity = MyActivitySource.StartActivity($"{consumeResult.Topic} process", ActivityKind.Consumer, parentContext);
+                    activity?.SetTag("messaging.system", "kafka");
+                    activity?.SetTag("messaging.destination.name", consumeResult.Topic);
+                    activity?.SetTag("messaging.operation.type", "process");
+                    ProcessMessage(consumeResult.Message, activity);
                 }
                 catch (ConsumeException e)
                 {
@@ -80,7 +84,23 @@ internal class Consumer : BackgroundService
         }
     }
 
-    private void ProcessMessage(Message<string, byte[]> message)
+    private static ActivityContext ExtractParentContext(Headers? headers)
+    {
+        if (headers != null
+            && headers.TryGetLastBytes("traceparent", out var traceparent)
+            && ActivityContext.TryParse(
+                System.Text.Encoding.UTF8.GetString(traceparent),
+                headers.TryGetLastBytes("tracestate", out var tracestate) ? System.Text.Encoding.UTF8.GetString(tracestate) : null,
+                isRemote: true,
+                out var parentContext))
+        {
+            return parentContext;
+        }
+
+        return default;
+    }
+
+    private void ProcessMessage(Message<string, byte[]> message, Activity? activity)
     {
         try
         {
@@ -135,6 +155,8 @@ internal class Consumer : BackgroundService
         }
         catch (Exception ex)
         {
+            activity?.AddException(ex);
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
             Log.OrderParsingFailed(_logger, ex);
         }
     }
