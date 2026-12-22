@@ -5,7 +5,6 @@
 
 
 use OpenTelemetry\API\Globals;
-use OpenTelemetry\API\Trace\Span;
 use OpenTelemetry\API\Trace\SpanKind;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -19,7 +18,6 @@ function calculateQuote($jsonObject): float
         ->spanBuilder('calculate-quote')
         ->setSpanKind(SpanKind::KIND_INTERNAL)
         ->startSpan();
-    $childSpan->addEvent('Calculating quote');
 
     try {
         if (!array_key_exists('numberOfItems', $jsonObject)) {
@@ -31,8 +29,6 @@ function calculateQuote($jsonObject): float
 
         $childSpan->setAttribute('demo.shipping.quote.items_count', $numberOfItems);
         $childSpan->setAttribute('demo.shipping.quote.cost.total', $quote);
-
-        $childSpan->addEvent('Quote calculated, returning its value');
 
         //manual metrics
         static $counter;
@@ -50,9 +46,6 @@ function calculateQuote($jsonObject): float
 
 return function (App $app) {
     $app->post('/getquote', function (Request $request, Response $response, LoggerInterface $logger) {
-        $span = Span::getCurrent();
-        $span->addEvent('Received get quote request, processing it');
-
         $jsonObject = $request->getParsedBody();
 
         $data = calculateQuote($jsonObject);
@@ -60,9 +53,6 @@ return function (App $app) {
         $payload = json_encode($data);
         $response->getBody()->write($payload);
 
-        $span->addEvent('Quote processed, response sent back', [
-            'demo.shipping.quote.cost.total' => $data
-        ]);
         //exported as an opentelemetry log (see dependencies.php)
         $logger->info('Calculated quote', [
             'total' => $data,
