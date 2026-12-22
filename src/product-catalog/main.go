@@ -408,7 +408,6 @@ func (p *productCatalog) GetProduct(ctx context.Context, req *pb.GetProductReque
 		return nil, status.Error(codes.NotFound, msg)
 	}
 
-	span.AddEvent("Product Found")
 	span.SetAttributes(
 		attribute.String("demo.product.id", req.Id),
 		attribute.String("demo.product.name", found.Name),

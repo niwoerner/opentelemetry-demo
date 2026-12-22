@@ -49,7 +49,6 @@ public class CartService : Oteldemo.CartService.CartServiceBase
     {
         var activity = Activity.Current;
         activity?.SetTag("user.id", request.UserId);
-        activity?.AddEvent(new("Fetch cart"));
 
         try
         {
@@ -75,7 +74,6 @@ public class CartService : Oteldemo.CartService.CartServiceBase
     {
         var activity = Activity.Current;
         activity?.SetTag("user.id", request.UserId);
-        activity?.AddEvent(new("Empty cart"));
 
         try
         {

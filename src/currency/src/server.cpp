@@ -222,8 +222,6 @@ class CurrencyService final : public oteldemo::CurrencyService::Service
                                       options);
     auto scope = get_tracer("currency")->WithActiveSpan(span);
 
-    span->AddEvent("Processing currency conversion request");
-
     try {
       // Do the conversion work
       Money from = request->from();
@@ -243,7 +241,6 @@ class CurrencyService final : public oteldemo::CurrencyService::Service
 
       CurrencyCounter(to_code);
 
-      span->AddEvent("Conversion successful, response sent back");
       span->SetStatus(StatusCode::kOk);
 
       logger->Info(eventName("currency.conversion"),
